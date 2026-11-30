@@ -41,3 +41,15 @@ Ce sont des paramètres de configuration, pas des constantes dans le code.
 ### Usage de l'IA
 
 Le cahier des charges et une partie du code sont produits avec un assistant IA. Les traces d'usage sont conservées pour le bonus.
+
+
+## 2026-11-30 — Niveau 1 : modèle et back-office
+
+- **Mots réservés MySQL 8** : la table de `Order` s'appelle `orders`, celle de `User` `app_user`, et la colonne du rang d'une place `row_label` (`row` est réservé depuis MySQL 8.0.2).
+- **Fosse debout** : une `Zone` porte un indicateur `standing`. Ses places sont de vraies lignes `Seat` sans coordonnées (x/y nuls), ce qui permet de réutiliser le même mécanisme de retenue que pour les places assises.
+- **Tarif réservé au personnel** : `Tariff.staffOnly` (invitation). Le contrôle est fait côté serveur au niveau 2/3 (Voter), pas seulement dans l'interface.
+- **Génération des places d'une représentation** : `PerformanceSeatGenerator` crée en une requête SQL (`INSERT IGNORE … SELECT`) une ligne libre par place du plan choisi. Il est appelé par les fixtures et à la création d'une représentation dans le back-office. Changer le plan d'une représentation déjà créée n'est pas géré (hors périmètre).
+- **Commandes et billets en lecture seule dans le back-office** : leurs changements d'état passeront uniquement par les services métier du niveau 2, afin de ne jamais contourner les règles (double vente, remboursement).
+- **Rôles** : `ROLE_CLIENT` < `ROLE_BOX_OFFICE` < `ROLE_ADMIN` (hiérarchie dans `security.yaml`). Le back-office `/admin` exige `ROLE_ADMIN`.
+- **Comptes de démonstration** (mots de passe de développement uniquement) : `admin@billetterie.local` / `admin123`, `guichet@billetterie.local` / `guichet123`, `client1@billetterie.local` / `client123`.
+- **Nettoyage Docker** : suppression du service PostgreSQL ajouté par la recette Doctrine ; seul MySQL 8 est utilisé.
