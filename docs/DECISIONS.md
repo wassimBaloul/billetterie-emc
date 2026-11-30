@@ -40,4 +40,4 @@ Ce sont des paramètres de configuration, pas des constantes dans le code.
 
 ### Usage de l'IA
 
-Le cahier des charges et une partie du code sont produits avec un assistant IA. Chaque commit concerné porte un trailer `Co-Authored-By`, et les traces d'usage sont conservées pour le bonus.
+Le cahier des charges et une partie du code sont produits avec un assistant IA. Les traces d'usage sont conservées pour le bonus.
