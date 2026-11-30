@@ -15,6 +15,7 @@ if [ -f config/packages/doctrine.yaml ]; then
     php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
     if [ "${LOAD_FIXTURES:-1}" = "1" ] && [ ! -f var/.fixtures-loaded ] \
+        && ls migrations/*.php >/dev/null 2>&1 \
         && php bin/console list --raw | grep -q '^doctrine:fixtures:load'; then
         php bin/console doctrine:fixtures:load --no-interaction
         touch var/.fixtures-loaded
