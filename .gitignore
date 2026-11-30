@@ -11,3 +11,8 @@
 
 # Surcharge locale de la configuration Docker
 /.env.docker
+
+###> phpunit/phpunit ###
+/phpunit.xml
+/.phpunit.cache/
+###< phpunit/phpunit ###
