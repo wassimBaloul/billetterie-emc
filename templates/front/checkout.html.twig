@@ -1,0 +1,76 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Paiement{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_performance', {id: performance.id}) }}">← Modifier mes places</a></p>
+    <h1>Votre commande</h1>
+    <p class="muted">{{ performance.event.title }} · {{ performance.startsAt|date('d/m/Y à H:i') }}</p>
+
+    <div class="banner">
+        Places réservées pendant encore <span class="timer" id="hold-timer" data-expires="{{ expiresAt }}">…</span>.
+    </div>
+
+    <form method="post" id="checkout">
+        <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
+
+        <table class="table">
+            <thead>
+                <tr><th>Zone</th><th>Place</th><th>Tarif</th></tr>
+            </thead>
+            <tbody>
+                {% for h in held %}
+                    <tr>
+                        <td>{{ h.zoneName }}</td>
+                        <td>{{ h.label }}</td>
+                        <td>
+                            <select name="tariff[{{ h.seatId }}]" class="tariff" required>
+                                {% for tariffId, option in options[h.zoneId] ?? [] %}
+                                    <option value="{{ tariffId }}" data-price="{{ option.cents }}"{% if option.tariff.code == 'full' %} selected{% endif %}>
+                                        {{ option.tariff.label }}
+                                        {%- if option.tariff.groupThreshold %} (dès {{ option.tariff.groupThreshold }} billets){% endif %}
+                                        — {{ (option.cents / 100)|number_format(2, ',', ' ') }} MAD
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <p class="muted" style="margin-top: 10px;">
+            Le tarif réduit demande un justificatif à l'entrée. Le tarif groupe s'applique à partir du nombre de billets indiqué dans la commande.
+        </p>
+
+        <p class="total">Total : <span id="total">0,00</span> MAD</p>
+        <p class="muted">Paiement simulé : aucune carte bancaire n'est demandée.</p>
+        <button type="submit" class="btn">Payer</button>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var selects = document.querySelectorAll('select.tariff');
+            var total = document.getElementById('total');
+            function update() {
+                var sum = 0;
+                selects.forEach(function (select) {
+                    var option = select.options[select.selectedIndex];
+                    if (option) { sum += Number(option.dataset.price); }
+                });
+                total.textContent = (sum / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+            selects.forEach(function (select) { select.addEventListener('change', update); });
+            update();
+
+            var timer = document.getElementById('hold-timer');
+            var end = new Date(timer.dataset.expires).getTime();
+            (function tick() {
+                var left = Math.floor((end - Date.now()) / 1000);
+                if (left <= 0) { window.location.reload(); return; }
+                timer.textContent = Math.floor(left / 60) + ' min ' + String(left % 60).padStart(2, '0') + ' s';
+                setTimeout(tick, 1000);
+            })();
+        });
+    </script>
+{% endblock %}

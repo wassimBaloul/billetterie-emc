@@ -1,0 +1,169 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}{{ performance.event.title }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_home') }}">← Programmation</a></p>
+    <h1>{{ performance.event.title }}</h1>
+    <p class="muted">
+        {{ performance.startsAt|date('d/m/Y à H:i') }} · {{ performance.seatingPlan.venue.name }} · {{ performance.seatingPlan.name }}
+    </p>
+
+    {% if holdExpiresAt %}
+        <div class="banner">
+            Vos places sont réservées pendant encore <span class="timer" id="hold-timer" data-expires="{{ holdExpiresAt }}">…</span>.
+            <a href="{{ path('app_checkout', {id: performance.id}) }}">Reprendre le paiement</a>
+        </div>
+    {% endif %}
+
+    <div class="layout" id="picker"
+         data-hold-url="{{ path('app_performance_hold', {id: performance.id}) }}"
+         data-checkout-url="{{ path('app_checkout', {id: performance.id}) }}"
+         data-csrf="{{ csrf_token('hold') }}"
+         data-max="{{ maxSeats }}">
+        <section>
+            <div class="legend">
+                <span><i></i>Libre</span>
+                <span><i class="sel"></i>Votre sélection</span>
+                <span><i class="held"></i>Retenue</span>
+                <span><i class="sold"></i>Vendue</span>
+            </div>
+
+            {% if viewBox %}
+                <div class="mapbox">
+                    <svg id="seatmap" viewBox="{{ viewBox }}" role="group" aria-label="Plan de salle">
+                        <text class="stage" x="{{ stage.x }}" y="{{ stage.y }}" text-anchor="middle">SCÈNE</text>
+                        {% for zone in seated %}
+                            <text class="zonelabel" x="{{ zone.minX - 11 }}" y="{{ zone.minY - 20 }}">{{ zone.name }}{% if zone.priceCents is not null %} · à partir de {{ (zone.priceCents / 100)|number_format(0, ',', ' ') }} MAD{% endif %}</text>
+                            {% for seat in zone.seats|filter(s => s.x is not null and s.y is not null) %}
+                                <rect class="seat {{ seat.state }}" x="{{ seat.x - 11 }}" y="{{ seat.y - 11 }}" width="22" height="22" rx="4"
+                                      data-seat="{{ seat.id }}" data-zone="{{ zone.id }}" data-price="{{ zone.priceCents ?? 0 }}"
+                                      {% if seat.state == 'free' or seat.state == 'mine' %}tabindex="0" role="button"{% endif %}
+                                      aria-label="{{ zone.name }} {{ seat.label }}"><title>{{ zone.name }} · {{ seat.label }}</title></rect>
+                            {% endfor %}
+                        {% endfor %}
+                    </svg>
+                </div>
+            {% endif %}
+
+            {% for zone in standing %}
+                <div class="card" style="margin-top: 14px;">
+                    <h2>{{ zone.name }} <small class="muted">(places debout)</small></h2>
+                    <p class="muted">
+                        {% if zone.priceCents is not null %}À partir de {{ (zone.priceCents / 100)|number_format(0, ',', ' ') }} MAD · {% endif %}
+                        {{ zone.free + zone.mine }} place(s) disponible(s)
+                    </p>
+                    <label>Nombre de places
+                        <input type="number" class="standing" data-zone="{{ zone.id }}" data-price="{{ zone.priceCents ?? 0 }}"
+                               min="0" max="{{ min(zone.free + zone.mine, maxSeats) }}" value="{{ zone.mine }}">
+                    </label>
+                </div>
+            {% endfor %}
+        </section>
+
+        <aside class="side card">
+            <h2>Ma sélection</h2>
+            <p id="summary" class="muted">Aucune place sélectionnée.</p>
+            <p class="muted" style="font-size: 13px;">Le tarif (plein, réduit, groupe) se choisit à l'étape suivante.</p>
+            <p id="message" class="flash flash-error" style="display: none;"></p>
+            <button type="button" class="btn" id="continue" disabled>Continuer</button>
+        </aside>
+    </div>
+{% endblock %}
+
+{% block head %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var root = document.getElementById('picker');
+            var seats = Array.prototype.slice.call(document.querySelectorAll('.seat'));
+            var inputs = Array.prototype.slice.call(document.querySelectorAll('input.standing'));
+            var button = document.getElementById('continue');
+            var summary = document.getElementById('summary');
+            var message = document.getElementById('message');
+            var max = Number(root.dataset.max);
+            var hadHold = document.querySelector('.seat.mine') !== null || inputs.some(function (i) { return Number(i.value) > 0; });
+
+            seats.forEach(function (seat) {
+                if (seat.classList.contains('mine')) { seat.classList.add('sel'); }
+                seat.addEventListener('click', function () { toggle(seat); });
+                seat.addEventListener('keydown', function (event) {
+                    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(seat); }
+                });
+            });
+            inputs.forEach(function (input) { input.addEventListener('input', refresh); });
+
+            function toggle(seat) {
+                if (seat.classList.contains('held') || seat.classList.contains('sold')) { return; }
+                seat.classList.toggle('sel');
+                refresh();
+            }
+
+            function selection() {
+                var seatIds = [], estimate = 0, standing = {}, count = 0;
+                seats.forEach(function (seat) {
+                    if (seat.classList.contains('sel')) {
+                        seatIds.push(Number(seat.dataset.seat));
+                        estimate += Number(seat.dataset.price);
+                        count++;
+                    }
+                });
+                inputs.forEach(function (input) {
+                    var quantity = Math.max(0, Math.floor(Number(input.value) || 0));
+                    if (quantity > 0) {
+                        standing[input.dataset.zone] = quantity;
+                        estimate += quantity * Number(input.dataset.price);
+                        count += quantity;
+                    }
+                });
+                return { seats: seatIds, standing: standing, count: count, estimate: estimate };
+            }
+
+            function refresh() {
+                var s = selection();
+                if (s.count === 0) {
+                    summary.textContent = 'Aucune place sélectionnée.';
+                } else {
+                    summary.textContent = s.count + ' place(s) · à partir de ' + (s.estimate / 100).toLocaleString('fr-FR') + ' MAD';
+                }
+                button.textContent = (s.count === 0 && hadHold) ? 'Libérer mes places' : 'Continuer';
+                button.disabled = s.count > max || (s.count === 0 && !hadHold);
+                if (s.count > max) { summary.textContent += ' (maximum ' + max + ')'; }
+            }
+
+            button.addEventListener('click', function () {
+                var s = selection();
+                button.disabled = true;
+                message.style.display = 'none';
+                fetch(root.dataset.holdUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': root.dataset.csrf },
+                    body: JSON.stringify({ seats: s.seats, standing: s.standing })
+                }).then(function (response) { return response.json(); }).then(function (data) {
+                    if (data.ok && data.count > 0) { window.location.href = root.dataset.checkoutUrl; return; }
+                    if (data.ok) { window.location.reload(); return; }
+                    message.textContent = data.message || 'Impossible de retenir ces places.';
+                    message.style.display = 'block';
+                    // On recharge pour afficher l'état réel du plan.
+                    setTimeout(function () { window.location.reload(); }, 2500);
+                }).catch(function () {
+                    message.textContent = 'Erreur réseau, veuillez réessayer.';
+                    message.style.display = 'block';
+                    button.disabled = false;
+                });
+            });
+
+            var timer = document.getElementById('hold-timer');
+            if (timer) {
+                var end = new Date(timer.dataset.expires).getTime();
+                (function tick() {
+                    var left = Math.floor((end - Date.now()) / 1000);
+                    if (left <= 0) { window.location.reload(); return; }
+                    timer.textContent = Math.floor(left / 60) + ' min ' + String(left % 60).padStart(2, '0') + ' s';
+                    setTimeout(tick, 1000);
+                })();
+            }
+
+            refresh();
+        });
+    </script>
+{% endblock %}
