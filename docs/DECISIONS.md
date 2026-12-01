@@ -68,3 +68,4 @@ Le cahier des charges et une partie du code sont produits avec un assistant IA. 
 ixtures). Le seuil du tarif groupe reste donc dans `Tariff.groupThreshold` et non en paramètre de configuration.
 - **Paiement simulé** : `PaymentGatewayInterface` isole le prestataire ; `SimulatedPaymentGateway` réussit toujours sauf après `failNext()`.
 - **Tests** : ils tournent sur MySQL (`bin/test.sh`). La concurrence est testée avec deux connexions dans le même test, ordre contrôlé, plutôt qu'avec des processus parallèles instables.
+- **Compte de lignes MySQL** : `UPDATE` renvoie le nombre de lignes modifiées, pas trouvées. Renouveler sa propre retenue dans la même seconde renvoyait 0, détecté par un test. `SeatHoldService` vérifie maintenant l'état final (places appartenant au jeton) dans la même transaction, au lieu de se fier au compte de l'UPDATE.
