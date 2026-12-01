@@ -46,18 +46,29 @@ final class RefundService
             throw new BusinessRuleException('Cette commande ne vous appartient pas.');
         }
 
-        if (OrderStatus::Paid === $order->getStatus()) {
-            $deadline = $this->performanceOf($order)->getStartsAt()
-                ->modify(sprintf('-%d hours', $this->clientCancelHours));
-            if ($this->clock->now() > $deadline) {
-                throw new BusinessRuleException(sprintf(
-                    'L\'annulation en ligne n\'est plus possible moins de %d h avant la représentation.',
-                    $this->clientCancelHours
-                ));
-            }
+        $deadline = $this->customerCancelDeadline($order);
+        if (null !== $deadline && $this->clock->now() > $deadline) {
+            throw new BusinessRuleException(sprintf(
+                'L\'annulation en ligne n\'est plus possible moins de %d h avant la représentation.',
+                $this->clientCancelHours
+            ));
         }
 
         return $this->refundOrder($order, 'Annulation par le client');
+    }
+
+    /**
+     * R5 : date limite d'annulation en ligne par le client (N heures avant la représentation).
+     * Null si la commande n'est pas payée : il n'y a alors plus rien à annuler en ligne.
+     */
+    public function customerCancelDeadline(Order $order): ?\DateTimeImmutable
+    {
+        if (OrderStatus::Paid !== $order->getStatus()) {
+            return null;
+        }
+
+        return $this->performanceOf($order)->getStartsAt()
+            ->modify(sprintf('-%d hours', $this->clientCancelHours));
     }
 
     /** R6 : un guichetier ou un administrateur annule une commande, avec un motif, avant la représentation. */
