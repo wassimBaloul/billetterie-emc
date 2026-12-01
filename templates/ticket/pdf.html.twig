@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { margin: 0; }
+        body { margin: 0; font-family: 'DejaVu Sans', sans-serif; color: #1b1b1b; font-size: 12px; }
+        .ticket { height: 98mm; overflow: hidden; }
+        .head { background: #1d3557; color: #ffffff; padding: 16px 30px; }
+        .head .label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #b8c4d9; }
+        .head .title { font-size: 22px; font-weight: bold; margin-top: 4px; }
+        table.body { width: 100%; border-collapse: collapse; }
+        td.details { width: 62%; padding: 24px 30px; vertical-align: top; }
+        td.qr { width: 38%; padding: 20px 20px 12px; text-align: center; vertical-align: top; border-left: 1px dashed #aab2c0; }
+        .when { font-size: 16px; font-weight: bold; }
+        .where { color: #555555; margin-top: 2px; }
+        .seat { margin-top: 22px; padding-top: 14px; border-top: 1px solid #dde1e8; }
+        .seat .zone { font-size: 11px; color: #667085; text-transform: uppercase; letter-spacing: 1px; }
+        .seat .place { font-size: 22px; font-weight: bold; margin-top: 2px; }
+        .tariff { margin-top: 8px; color: #333333; }
+        .foot { margin-top: 22px; font-size: 10px; color: #777777; }
+        .qr img { width: 190px; height: 190px; }
+        .qr .token { font-size: 9px; color: #777777; margin-top: 6px; }
+        .qr .hint { font-size: 10px; color: #555555; margin-top: 10px; }
+    </style>
+</head>
+<body>
+{% for item in items %}
+    {% set ticket = item.ticket %}
+    {% set seat = ticket.performanceSeat.seat %}
+    {% set performance = ticket.performanceSeat.performance %}
+    <div class="ticket"{% if not loop.last %} style="page-break-after: always;"{% endif %}>
+        <div class="head">
+            <div class="label">Billet d'entrée</div>
+            <div class="title">{{ performance.event.title }}</div>
+        </div>
+        <table class="body">
+            <tr>
+                <td class="details">
+                    <div class="when">{{ performance.startsAt|date('d/m/Y') }} à {{ performance.startsAt|date('H:i') }}</div>
+                    <div class="where">{{ performance.seatingPlan.venue.name }}{% if performance.seatingPlan.venue.address %} · {{ performance.seatingPlan.venue.address }}{% endif %}</div>
+
+                    <div class="seat">
+                        <div class="zone">{{ seat.zone.name }}</div>
+                        <div class="place">{% if seat.zone.standing %}Place debout{% else %}Rang {{ seat.rowLabel }} · Place {{ seat.number }}{% endif %}</div>
+                    </div>
+
+                    <div class="tariff">{{ ticket.tariff.label }} · {{ (ticket.priceCents / 100)|number_format(2, ',', ' ') }} MAD</div>
+
+                    <div class="foot">Commande n° {{ ticket.order.id }} · Billet n° {{ ticket.id }}</div>
+                </td>
+                <td class="qr">
+                    <img src="{{ item.qr }}" alt="QR code du billet">
+                    <div class="token">{{ ticket.qrToken|slice(0, 12) }}…</div>
+                    <div class="hint">Présentez ce QR code à l'entrée.</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+{% endfor %}
+</body>
+</html>
