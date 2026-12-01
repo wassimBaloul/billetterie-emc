@@ -9,8 +9,8 @@ PFE Challenge EMC, **Sujet 1**. Billetterie en ligne et au guichet pour une sall
 | Niveau | Contenu | État |
 | --- | --- | --- |
 | 1 | Modèle de données, migrations, fixtures, back-office | Fait |
-| 2 | Règles métier, concurrence, annulation et remboursement, tests | Fait
-| 3 | Comptes, parcours d'achat, billet PDF avec QR code, tableau de bord | En cours : parcours d'achat fait (catalogue, plan de salle, paiement, billets PDF) ; comptes, guichet et tableau de bord à venir |
+| 2 | Règles métier, concurrence, annulation et remboursement, tests | Fait |
+| 3 | Comptes, parcours d'achat, billet PDF avec QR code, guichet, tableau de bord | Fait |
 | 4 | Synchronisation Google Sheets | À faire |
 | 5 | Docker et `INSTALL.md` | Docker en place, `INSTALL.md` à faire |
 
@@ -22,7 +22,7 @@ Prérequis : Docker et Docker Compose.
 docker compose up --build
 ```
 
-L'application est servie sur http://localhost:8080. Au démarrage, le conteneur PHP installe les dépendances, applique les migrations et charge les données de démonstration une seule fois (dès que Doctrine et les fixtures sont ajoutés au projet).
+L'application est servie sur http://localhost:8080. Au démarrage, le conteneur PHP installe les dépendances, applique les migrations et charge les données de démonstration une seule fois.
 
 La configuration par défaut est dans `docker-compose.yml` ; `.env.example` liste les variables modifiables.
 
