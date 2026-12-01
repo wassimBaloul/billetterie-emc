@@ -1,15 +1,25 @@
 # Point d'entrée de la configuration des services de l'application.
 parameters:
+    # Durée pendant laquelle une place choisie reste réservée avant paiement.
+    app.hold_duration_minutes: 10
+    # Délai minimal avant la représentation pour qu'un client annule lui-même sa commande.
+    app.client_cancel_hours: 48
 
 services:
     _defaults:
         autowire: true
         autoconfigure: true
 
-    # Chaque classe de src/ devient un service, sauf les entités, les enums et le noyau.
+    # Chaque classe de src/ devient un service, sauf les entités, les enums, les exceptions,
+    # les objets de transfert et le noyau.
     App\:
         resource: '../src/'
         exclude:
+            - '../src/Dto/'
             - '../src/Entity/'
             - '../src/Enum/'
+            - '../src/Exception/'
             - '../src/Kernel.php'
+
+    # Le paiement est simulé ; une vraie passerelle remplacerait cet alias.
+    App\Service\PaymentGatewayInterface: '@App\Service\SimulatedPaymentGateway'
