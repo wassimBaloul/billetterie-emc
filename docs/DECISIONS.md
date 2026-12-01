@@ -53,3 +53,17 @@ Le cahier des charges et une partie du code sont produits avec un assistant IA. 
 - **Rôles** : `ROLE_CLIENT` < `ROLE_BOX_OFFICE` < `ROLE_ADMIN` (hiérarchie dans `security.yaml`). Le back-office `/admin` exige `ROLE_ADMIN`.
 - **Comptes de démonstration** (mots de passe de développement uniquement) : `admin@billetterie.local` / `admin123`, `guichet@billetterie.local` / `guichet123`, `client1@billetterie.local` / `client123`.
 - **Nettoyage Docker** : suppression du service PostgreSQL ajouté par la recette Doctrine ; seul MySQL 8 est utilisé.
+
+## 2026-12-01 — Niveau 2 : règles métier
+
+- **Retenue d'une place (R1, R2)** : `SeatHoldService::hold()` fait un `UPDATE` conditionnel sur `performance_seat` (place libre, ou retenue expirée, ou retenue du même client). Le nombre de lignes modifiées est comparé au nombre de places demandées : si une seule manque, la transaction est annulée (tout ou rien). C'est la base qui tranche entre deux clients simultanés, pas le code applicatif.
+- **Jeton de retenue** : chaque client est identifié par un jeton (identifiant de session au niveau 3). Un client peut renouveler sa propre retenue. La durée est le paramètre `app.hold_duration_minutes` (10 minutes).
+- **Retenues expirées** : une retenue expirée compte déjà comme libre dans l'`UPDATE` de retenue, donc rien ne bloque si la tâche de nettoyage ne tourne pas. La commande `app:holds:release-expired` remet quand même les statuts à jour (filet de sécurité).
+- **Paiement (R3, R4)** : `CheckoutService` verrouille les places (`SELECT … FOR UPDATE`), vérifie que la retenue est valide, calcule les prix, puis émet les billets ou libère les places, le tout dans une seule transaction. Un paiement refusé libère immédiatement les places et annule la commande ; pour réessayer, le client doit retenir de nouveau ses places.
+- **Rejeu d'un paiement** : la clé d'idempotence est un hachage de (représentation, jeton, places). Valider deux fois le même paiement renvoie la même commande. Un paiement échoué reçoit une clé aléatoire pour ne pas empêcher une nouvelle tentative.
+- **Une commande = une représentation** : le panier d'une commande ne mélange pas plusieurs représentations.
+- **Remboursement (R5 à R8)** : toutes les annulations passent par `RefundService::refundOrder()`, qui verrouille la commande. Une deuxième demande renvoie le remboursement existant (clé `refund-order-{id}`) au lieu d'en créer un second. Le client peut annuler jusqu'à `app.client_cancel_hours` (48 h) avant la représentation ; le personnel peut annuler jusqu'au début, avec un motif obligatoire.
+- **Billet déjà utilisé** : non remboursable individuellement ; remboursé quand même si la représentation est annulée.
+- **Tarifs (R9)** : `TariffPolicy` applique les droits côté serveur (invitation réservée au personnel, avec motif ; tarif groupe à partir du seuil porté par le tarif lui-même, 10 billets dans les fixtures). Le seuil du tarif groupe reste donc dans `Tariff.groupThreshold` et non en paramètre de configuration.
+- **Paiement simulé** : `PaymentGatewayInterface` isole le prestataire ; `SimulatedPaymentGateway` réussit toujours sauf après `failNext()`.
+- **Tests** : ils tournent sur MySQL (`bin/test.sh`). La concurrence est testée avec deux connexions dans le même test, ordre contrôlé, plutôt qu'avec des processus parallèles instables.

@@ -8,8 +8,8 @@ PFE Challenge EMC, **Sujet 1**. Billetterie en ligne et au guichet pour une sall
 
 | Niveau | Contenu | État |
 | --- | --- | --- |
-| 1 | Modèle de données, migrations, fixtures, back-office | À faire |
-| 2 | Règles métier, concurrence, annulation et remboursement, tests | À faire |
+| 1 | Modèle de données, migrations, fixtures, back-office | Fait |
+| 2 | Règles métier, concurrence, annulation et remboursement, tests | En cours (services et tests écrits, exécution à valider) |
 | 3 | Comptes et rôles, plan de salle, billet QR, tableau de bord | À faire |
 | 4 | Synchronisation Google Sheets | À faire |
 | 5 | Docker et `INSTALL.md` | Docker en place, `INSTALL.md` à faire |
