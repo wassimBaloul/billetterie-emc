@@ -1,0 +1,39 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Commande n° {{ order.id }}{% endblock %}
+
+{% block body %}
+    <h1>Commande n° {{ order.id }}</h1>
+    <p class="muted">
+        {% if performance %}{{ performance.event.title }} · {{ performance.startsAt|date('d/m/Y à H:i') }} · {% endif %}
+        Statut : <strong>{{ {pending: 'en attente', paid: 'payée', cancelled: 'annulée', refunded: 'remboursée', expired: 'expirée'}[order.status.value] ?? order.status.value }}</strong>
+        · Total : {{ (order.totalCents / 100)|number_format(2, ',', ' ') }} MAD
+    </p>
+
+    {% set validCount = order.tickets|filter(t => t.status.value == 'valid')|length %}
+    {% if validCount > 1 %}
+        <p><a class="btn" href="{{ path('app_order_tickets_download', {id: order.id}) }}">Télécharger tous les billets (PDF)</a></p>
+    {% endif %}
+
+    {% for ticket in order.tickets %}
+        {% set seat = ticket.performanceSeat.seat %}
+        <div class="ticket">
+            <div class="qr">{{ qr[ticket.id]|raw }}</div>
+            <div class="info">
+                <h2>{{ seat.zone.name }}{% if not seat.zone.standing %} · {{ seat.label }}{% else %} (debout){% endif %}</h2>
+                <p class="muted">
+                    {{ ticket.tariff.label }} · {{ (ticket.priceCents / 100)|number_format(2, ',', ' ') }} MAD<br>
+                    Billet n° {{ ticket.id }} ·
+                    {{ {valid: 'valide', cancelled: 'annulé', used: 'utilisé'}[ticket.status.value] ?? ticket.status.value }}
+                </p>
+                {% if ticket.status.value == 'valid' %}
+                    <a class="btn" href="{{ path('app_ticket_download', {orderId: order.id, ticketId: ticket.id}) }}">Télécharger le billet (PDF)</a>
+                {% endif %}
+            </div>
+        </div>
+    {% else %}
+        <p class="muted">Cette commande ne contient aucun billet.</p>
+    {% endfor %}
+
+    <p><a href="{{ path('app_home') }}">← Retour à la programmation</a></p>
+{% endblock %}
