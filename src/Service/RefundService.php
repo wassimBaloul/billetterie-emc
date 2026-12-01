@@ -193,9 +193,13 @@ final class RefundService
 
     private function performanceOf(Order $order): Performance
     {
-        $performance = $this->em->createQuery(
-            'SELECT p FROM '.Ticket::class.' t JOIN t.performanceSeat ps JOIN ps.performance p WHERE t.order = :order'
-        )->setParameter('order', $order)->setMaxResults(1)->getOneOrNullResult();
+        // DQL exige une entité racine dans le FROM : on récupère l'identifiant de la
+        // représentation, puis on charge l'entité.
+        $rows = $this->em->createQuery(
+            'SELECT IDENTITY(ps.performance) AS performance_id FROM '.Ticket::class.' t JOIN t.performanceSeat ps WHERE t.order = :order'
+        )->setParameter('order', $order)->setMaxResults(1)->getScalarResult();
+
+        $performance = [] === $rows ? null : $this->em->find(Performance::class, (int) $rows[0]['performance_id']);
 
         return $performance ?? throw new BusinessRuleException('Cette commande ne contient aucun billet.');
     }

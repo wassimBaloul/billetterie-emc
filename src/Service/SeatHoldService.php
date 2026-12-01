@@ -60,7 +60,7 @@ final class SeatHoldService
 
         $this->connection->beginTransaction();
         try {
-            $affected = (int) $this->connection->executeStatement(
+            $this->connection->executeStatement(
                 'UPDATE performance_seat
                  SET status = :held_new, hold_token = :token_new, hold_expires_at = :expires
                  WHERE performance_id = :performance
@@ -81,7 +81,28 @@ final class SeatHoldService
                 ['seats' => ArrayParameterType::INTEGER],
             );
 
-            if ($affected !== \count($seatIds)) {
+            // MySQL renvoie le nombre de lignes *modifiées*, pas *trouvées* : renouveler sa propre
+            // retenue dans la même seconde ne change rien et renverrait 0. On vérifie donc l'état
+            // final : toutes les places demandées doivent appartenir à ce jeton. Les verrous posés
+            // par l'UPDATE sont encore tenus (transaction ouverte), personne ne peut s'intercaler.
+            $owned = (int) $this->connection->fetchOne(
+                'SELECT COUNT(*) FROM performance_seat
+                 WHERE performance_id = :performance
+                   AND seat_id IN (:seats)
+                   AND status = :held
+                   AND hold_token = :token
+                   AND hold_expires_at = :expires',
+                [
+                    'performance' => $performance->getId(),
+                    'seats' => $seatIds,
+                    'held' => 'held',
+                    'token' => $holdToken,
+                    'expires' => $expires->format(self::DATE_FORMAT),
+                ],
+                ['seats' => ArrayParameterType::INTEGER],
+            );
+
+            if ($owned !== \count($seatIds)) {
                 throw new SeatUnavailableException(
                     'Une ou plusieurs places ne sont plus disponibles. Veuillez refaire votre choix.'
                 );
