@@ -1,26 +1,24 @@
-{% extends 'base.html.twig' %}
+{% extends 'layout.html.twig' %}
 
 {% block title %}Connexion{% endblock %}
 
 {% block body %}
-<main style="max-width: 24rem; margin: 4rem auto; font-family: system-ui, sans-serif;">
-    <h1>Connexion</h1>
+    <div class="card" style="max-width: 420px; margin: 24px auto;">
+        <h1>Connexion</h1>
 
-    {% if error %}
-        <p style="color: #b00020;">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
-    {% endif %}
+        {% if error %}
+            <p class="flash flash-error">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+        {% endif %}
 
-    <form method="post">
-        <p>
-            <label for="username">E-mail</label><br>
-            <input type="email" id="username" name="_username" value="{{ last_username }}" required autofocus style="width: 100%;">
-        </p>
-        <p>
-            <label for="password">Mot de passe</label><br>
-            <input type="password" id="password" name="_password" required style="width: 100%;">
-        </p>
-        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        <button type="submit">Se connecter</button>
-    </form>
-</main>
+        <form method="post">
+            <label class="field"><span>E-mail</span>
+                <input type="email" name="_username" value="{{ last_username }}" required autofocus style="width: 100%;">
+            </label>
+            <label class="field"><span>Mot de passe</span>
+                <input type="password" name="_password" required style="width: 100%;">
+            </label>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+            <button type="submit" class="btn">Se connecter</button>
+        </form>
+    </div>
 {% endblock %}
