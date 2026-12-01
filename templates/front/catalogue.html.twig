@@ -1,0 +1,32 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Programmation{% endblock %}
+
+{% block body %}
+    <h1>Programmation</h1>
+
+    {% if groups is empty %}
+        <p class="muted">Aucune représentation en vente pour le moment.</p>
+    {% endif %}
+
+    <div class="grid">
+        {% for group in groups %}
+            <article class="card">
+                <span class="tag">{{ {concert: 'Concert', theatre: 'Théâtre', conference: 'Conférence'}[group.event.type.value] ?? group.event.type.value }}</span>
+                <h2>{{ group.event.title }}</h2>
+                {% if group.event.description %}<p class="muted">{{ group.event.description }}</p>{% endif %}
+                <ul class="perfs">
+                    {% for p in group.performances %}
+                        <li>
+                            <div>
+                                <strong>{{ p.startsAt|date('d/m/Y') }}</strong> à {{ p.startsAt|date('H:i') }}<br>
+                                <small class="muted">{{ free[p.id] ?? 0 }} place(s) libre(s)</small>
+                            </div>
+                            <a class="btn" href="{{ path('app_performance', {id: p.id}) }}">Choisir mes places</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </article>
+        {% endfor %}
+    </div>
+{% endblock %}
