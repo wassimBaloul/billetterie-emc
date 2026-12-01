@@ -1,0 +1,40 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Mes commandes{% endblock %}
+
+{% block body %}
+    <h1>Mes commandes</h1>
+
+    {% if rows is empty %}
+        <p class="muted">Vous n'avez pas encore de commande. <a href="{{ path('app_home') }}">Voir la programmation</a></p>
+    {% else %}
+        <table class="table">
+            <thead>
+                <tr><th>N°</th><th>Spectacle</th><th>Billets</th><th>Total</th><th>Statut</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    {% set order = row.order %}
+                    <tr>
+                        <td>{{ order.id }}</td>
+                        <td>
+                            {% if row.performance %}
+                                {{ row.performance.event.title }}<br>
+                                <small class="muted">{{ row.performance.startsAt|date('d/m/Y à H:i') }}</small>
+                            {% else %}
+                                <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ row.ticketCount }}</td>
+                        <td>{{ (order.totalCents / 100)|number_format(2, ',', ' ') }} MAD</td>
+                        <td>
+                            {{ {pending: 'en attente', paid: 'payée', cancelled: 'annulée', refunded: 'remboursée', expired: 'expirée'}[order.status.value] ?? order.status.value }}
+                            {% if row.canCancel %}<br><small class="muted">annulable jusqu'au {{ row.cancelUntil|date('d/m/Y H:i') }}</small>{% endif %}
+                        </td>
+                        <td><a href="{{ path('app_order_show', {id: order.id}) }}">Ouvrir</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

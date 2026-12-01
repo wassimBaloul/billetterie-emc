@@ -10,6 +10,19 @@
         · Total : {{ (order.totalCents / 100)|number_format(2, ',', ' ') }} MAD
     </p>
 
+    {% if order.status.value == 'paid' and app.user and order.customer and order.customer.id == app.user.id %}
+        {% if canCancel %}
+            <form method="post" action="{{ path('app_order_cancel', {id: order.id}) }}"
+                  onsubmit="return confirm('Annuler cette commande ? Vous serez remboursé et les places seront libérées.');">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel-order-' ~ order.id) }}">
+                <button type="submit" class="btn btn-light">Annuler la commande</button>
+                <small class="muted">Possible jusqu'au {{ cancelUntil|date('d/m/Y à H:i') }}.</small>
+            </form>
+        {% else %}
+            <p class="muted">L'annulation en ligne n'est plus possible pour cette commande. Contactez le guichet.</p>
+        {% endif %}
+    {% endif %}
+
     {% set validCount = order.tickets|filter(t => t.status.value == 'valid')|length %}
     {% if validCount > 1 %}
         <p><a class="btn" href="{{ path('app_order_tickets_download', {id: order.id}) }}">Télécharger tous les billets (PDF)</a></p>

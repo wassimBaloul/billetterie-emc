@@ -6,21 +6,26 @@ use App\Entity\Order;
 use App\Entity\Ticket;
 use App\Enum\TicketStatus;
 use App\Security\OrderVoter;
+use App\Exception\BusinessRuleException;
+use App\Entity\User;
+use App\Service\RefundService;
 use App\Service\TicketPdfRenderer;
 use App\Service\TicketRenderer;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Confirmation de commande, billets avec QR code et téléchargement en PDF. */
+/** Confirmation de commande, billets avec QR code, téléchargement en PDF et annulation. */
 class OrderController extends AbstractController
 {
     #[Route('/orders/{id}', name: 'app_order_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(OrderVoter::VIEW, subject: 'order')]
-    public function show(Order $order, TicketRenderer $renderer): Response
+    public function show(Order $order, TicketRenderer $renderer, RefundService $refunds, ClockInterface $clock): Response
     {
         $qr = [];
         foreach ($order->getTickets() as $ticket) {
@@ -28,12 +33,41 @@ class OrderController extends AbstractController
         }
 
         $first = $order->getTickets()->first();
+        $deadline = $first ? $refunds->customerCancelDeadline($order) : null;
 
         return $this->render('front/order.html.twig', [
             'order' => $order,
             'performance' => $first ? $first->getPerformanceSeat()->getPerformance() : null,
             'qr' => $qr,
+            'cancelUntil' => $deadline,
+            'canCancel' => null !== $deadline && $clock->now() <= $deadline,
         ]);
+    }
+
+    /** Annulation par le client lui-même : remboursement intégral et places libérées (règle R5). */
+    #[Route('/orders/{id}/cancel', name: 'app_order_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(OrderVoter::VIEW, subject: 'order')]
+    public function cancel(Order $order, Request $request, RefundService $refunds): Response
+    {
+        if (!$this->isCsrfTokenValid('cancel-order-'.$order->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Session expirée, veuillez réessayer.');
+
+            return $this->redirectToRoute('app_order_show', ['id' => $order->getId()]);
+        }
+
+        /** @var User $user */
+        $user = $this->getUser();
+        try {
+            $refunds->cancelByCustomer($order, $user);
+        } catch (BusinessRuleException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('app_order_show', ['id' => $order->getId()]);
+        }
+
+        $this->addFlash('success', 'Commande annulée : vous êtes remboursé et les places sont libérées.');
+
+        return $this->redirectToRoute('app_account_orders');
     }
 
     /** Tous les billets valides de la commande, un par page, dans un seul PDF. */
