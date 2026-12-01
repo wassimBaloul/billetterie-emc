@@ -24,7 +24,8 @@ class DashboardController extends AbstractDashboardController
 {
     public function index(): Response
     {
-        return $this->redirectToRoute('admin_performance_index');
+        // Le tableau de bord est la page de statistiques (remplissage et recettes).
+        return $this->redirectToRoute('app_admin_stats');
     }
 
     public function configureDashboard(): Dashboard
@@ -34,7 +35,7 @@ class DashboardController extends AbstractDashboardController
 
     public function configureMenuItems(): iterable
     {
-        yield MenuItem::linkToDashboard('Tableau de bord', 'fa fa-home');
+        yield MenuItem::linkToDashboard('Tableau de bord', 'fa fa-chart-line');
 
         yield MenuItem::section('Salle');
         yield MenuItem::linkTo(VenueCrudController::class, 'Salles', 'fa fa-building');

@@ -1,0 +1,140 @@
+{% extends 'layout.html.twig' %}
+
+{% macro money(cents) %}{{ (cents / 100)|number_format(2, ',', ' ') }} MAD{% endmacro %}
+
+{% macro bar(rate) %}<div class="bar" title="{{ rate }} %"><i style="width: {{ rate }}%"></i></div>{% endmacro %}
+
+{% block title %}Tableau de bord{% endblock %}
+
+{% block head %}
+<style>
+    .bar { background: var(--line); border-radius: 6px; height: 8px; min-width: 90px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: var(--ok); }
+    .kpi { font-size: 26px; font-weight: 700; line-height: 1.2; }
+    .num { text-align: right; white-space: nowrap; }
+    tr.current td { background: color-mix(in srgb, var(--brand) 10%, transparent); }
+    h2.section { margin-top: 28px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+</style>
+{% endblock %}
+
+{% block body %}
+    {% import _self as ui %}
+    {% set statusLabels = {scheduled: 'programmée', on_sale: 'en vente', cancelled: 'annulée', done: 'terminée'} %}
+    {% set channelLabels = {online: 'En ligne', box_office: 'Guichet'} %}
+
+    <div class="toolbar">
+        <h1 style="margin: 0;">Tableau de bord</h1>
+        <a class="btn btn-light" href="{{ path('admin_performance_index') }}">Ouvrir le back-office</a>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div class="tag">Recettes</div>
+            <div class="kpi">{{ ui.money(totals.revenueCents) }}</div>
+            <div class="muted">billets valides ou utilisés</div>
+        </div>
+        <div class="card">
+            <div class="tag">Billets vendus</div>
+            <div class="kpi">{{ totals.tickets }}</div>
+            <div class="muted">{{ totals.paidOrders }} commande(s) payée(s)</div>
+        </div>
+        <div class="card">
+            <div class="tag">Remboursé</div>
+            <div class="kpi">{{ ui.money(totals.refundedCents) }}</div>
+            <div class="muted">déjà déduit des recettes</div>
+        </div>
+    </div>
+
+    <h2 class="section">Remplissage par représentation</h2>
+    {% if performances is empty %}
+        <p class="muted">Aucune représentation programmée.</p>
+    {% else %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Spectacle</th><th>Date</th><th>Statut</th>
+                    <th class="num">Vendues</th><th>Remplissage</th><th class="num">Recettes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in performances %}
+                    <tr{% if p.id == selected %} class="current"{% endif %}>
+                        <td><a href="{{ path('app_admin_stats', {performance: p.id}) }}">{{ p.title }}</a></td>
+                        <td>{{ p.startsAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ statusLabels[p.status] ?? p.status }}</td>
+                        <td class="num">{{ p.sold }} / {{ p.total }}</td>
+                        <td>{{ ui.bar(p.fillRate) }}<small class="muted">{{ p.fillRate|number_format(1, ',', ' ') }} %</small></td>
+                        <td class="num">{{ ui.money(p.revenueCents) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% set current = performances|filter(p => p.id == selected)|first %}
+        {% if current %}
+            <h2 class="section">Détail : {{ current.title }} · {{ current.startsAt|date('d/m/Y H:i') }}</h2>
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+                <div>
+                    <h2>Par zone</h2>
+                    <table class="table">
+                        <thead><tr><th>Zone</th><th class="num">Vendues</th><th>Remplissage</th><th class="num">Recettes</th></tr></thead>
+                        <tbody>
+                            {% for z in zones %}
+                                <tr>
+                                    <td>{{ z.zone }}{% if z.standing %} <small class="muted">(debout)</small>{% endif %}</td>
+                                    <td class="num">{{ z.sold }} / {{ z.total }}</td>
+                                    <td>{{ ui.bar(z.fillRate) }}<small class="muted">{{ z.fillRate|number_format(1, ',', ' ') }} %</small></td>
+                                    <td class="num">{{ ui.money(z.revenueCents) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h2>Par tarif</h2>
+                    {% if tariffsForSelected is empty %}
+                        <p class="muted">Aucun billet vendu pour cette représentation.</p>
+                    {% else %}
+                        <table class="table">
+                            <thead><tr><th>Tarif</th><th class="num">Billets</th><th class="num">Recettes</th></tr></thead>
+                            <tbody>
+                                {% for t in tariffsForSelected %}
+                                    <tr><td>{{ t.tariff }}</td><td class="num">{{ t.tickets }}</td><td class="num">{{ ui.money(t.revenueCents) }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <h2 class="section">Recettes par tarif, toutes représentations</h2>
+    {% if tariffsAll is empty %}
+        <p class="muted">Aucune vente pour le moment.</p>
+    {% else %}
+        <table class="table">
+            <thead><tr><th>Tarif</th><th class="num">Billets</th><th class="num">Recettes</th></tr></thead>
+            <tbody>
+                {% for t in tariffsAll %}
+                    <tr><td>{{ t.tariff }}</td><td class="num">{{ t.tickets }}</td><td class="num">{{ ui.money(t.revenueCents) }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h2 class="section">Ventes par canal</h2>
+    {% if channels is empty %}
+        <p class="muted">Aucune vente pour le moment.</p>
+    {% else %}
+        <table class="table">
+            <thead><tr><th>Canal</th><th class="num">Billets</th><th class="num">Recettes</th></tr></thead>
+            <tbody>
+                {% for c in channels %}
+                    <tr><td>{{ channelLabels[c.channel] ?? c.channel }}</td><td class="num">{{ c.tickets }}</td><td class="num">{{ ui.money(c.revenueCents) }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}
