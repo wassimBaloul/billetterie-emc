@@ -9,12 +9,26 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class SecurityController extends AbstractController
 {
+    #[Route('/login', name: 'app_login')]
+    public function login(AuthenticationUtils $authenticationUtils): Response
+    {
+        // Get the login error, if there is one.
+        $error = $authenticationUtils->getLastAuthenticationError();
+
+        // Last username entered by the user.
+        $lastUsername = $authenticationUtils->getLastUsername();
+
+        return $this->render('security/login.html.twig', [
+            'last_username' => $lastUsername,
+            'error' => $error,
+        ]);
+    }
+
     #[Route('/logout', name: 'app_logout')]
     public function logout(): never
     {
-        // Jamais exécutée : le firewall intercepte cette route (voir security.yaml).
-        throw new \LogicException('Cette méthode est interceptée par la déconnexion du firewall.');
+        throw new \LogicException(
+            'This method is intercepted by the logout key on your firewall.'
+        );
     }
-
-    // La route de déconnexion est gérée par le firewall (voir security.yaml).
 }

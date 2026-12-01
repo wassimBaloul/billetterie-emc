@@ -64,6 +64,7 @@ Le cahier des charges et une partie du code sont produits avec un assistant IA. 
 - **Une commande = une représentation** : le panier d'une commande ne mélange pas plusieurs représentations.
 - **Remboursement (R5 à R8)** : toutes les annulations passent par `RefundService::refundOrder()`, qui verrouille la commande. Une deuxième demande renvoie le remboursement existant (clé `refund-order-{id}`) au lieu d'en créer un second. Le client peut annuler jusqu'à `app.client_cancel_hours` (48 h) avant la représentation ; le personnel peut annuler jusqu'au début, avec un motif obligatoire.
 - **Billet déjà utilisé** : non remboursable individuellement ; remboursé quand même si la représentation est annulée.
-- **Tarifs (R9)** : `TariffPolicy` applique les droits côté serveur (invitation réservée au personnel, avec motif ; tarif groupe à partir du seuil porté par le tarif lui-même, 10 billets dans les fixtures). Le seuil du tarif groupe reste donc dans `Tariff.groupThreshold` et non en paramètre de configuration.
+- **Tarifs (R9)** : `TariffPolicy` applique les droits côté serveur (invitation réservée au personnel, avec motif ; tarif groupe à partir du seuil porté par le tarif lui-même, 10 billets dans les fdocker compose up --build -d
+ixtures). Le seuil du tarif groupe reste donc dans `Tariff.groupThreshold` et non en paramètre de configuration.
 - **Paiement simulé** : `PaymentGatewayInterface` isole le prestataire ; `SimulatedPaymentGateway` réussit toujours sauf après `failNext()`.
 - **Tests** : ils tournent sur MySQL (`bin/test.sh`). La concurrence est testée avec deux connexions dans le même test, ordre contrôlé, plutôt qu'avec des processus parallèles instables.
