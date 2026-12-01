@@ -20,5 +20,7 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
             <button type="submit" class="btn">Se connecter</button>
         </form>
+
+        <p class="muted" style="margin-top: 16px;">Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
     </div>
 {% endblock %}

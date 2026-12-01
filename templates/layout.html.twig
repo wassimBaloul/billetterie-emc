@@ -82,10 +82,12 @@
             <a href="{{ path('app_home') }}">Programmation</a>
             {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}">Administration</a>{% endif %}
             {% if app.user %}
+                <a href="{{ path('app_account_orders') }}">Mes commandes</a>
                 <span class="muted">{{ app.user.fullName }}</span>
                 <a href="{{ path('app_logout') }}">Déconnexion</a>
             {% else %}
                 <a href="{{ path('app_login') }}">Connexion</a>
+                <a href="{{ path('app_register') }}">Créer un compte</a>
             {% endif %}
         </nav>
     </div>
