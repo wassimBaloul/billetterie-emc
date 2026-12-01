@@ -3,7 +3,11 @@
 {% block title %}{{ performance.event.title }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_home') }}">← Programmation</a></p>
+    {% if boxOffice %}
+        <p><a href="{{ path('app_box_office') }}">← Guichet</a> · <strong>Vente au guichet</strong></p>
+    {% else %}
+        <p><a href="{{ path('app_home') }}">← Programmation</a></p>
+    {% endif %}
     <h1>{{ performance.event.title }}</h1>
     <p class="muted">
         {{ performance.startsAt|date('d/m/Y à H:i') }} · {{ performance.seatingPlan.venue.name }} · {{ performance.seatingPlan.name }}
@@ -12,13 +16,13 @@
     {% if holdExpiresAt %}
         <div class="banner">
             Vos places sont réservées pendant encore <span class="timer" id="hold-timer" data-expires="{{ holdExpiresAt }}">…</span>.
-            <a href="{{ path('app_checkout', {id: performance.id}) }}">Reprendre le paiement</a>
+            <a href="{{ checkoutUrl }}">Reprendre le paiement</a>
         </div>
     {% endif %}
 
     <div class="layout" id="picker"
          data-hold-url="{{ path('app_performance_hold', {id: performance.id}) }}"
-         data-checkout-url="{{ path('app_checkout', {id: performance.id}) }}"
+         data-checkout-url="{{ checkoutUrl }}"
          data-csrf="{{ csrf_token('hold') }}"
          data-max="{{ maxSeats }}">
         <section>

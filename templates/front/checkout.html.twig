@@ -3,7 +3,7 @@
 {% block title %}Paiement{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_performance', {id: performance.id}) }}">← Modifier mes places</a></p>
+    <p><a href="{{ backUrl|default(path('app_performance', {id: performance.id})) }}">← Modifier les places</a></p>
     <h1>Votre commande</h1>
     <p class="muted">{{ performance.event.title }} · {{ performance.startsAt|date('d/m/Y à H:i') }}</p>
 
@@ -12,7 +12,7 @@
     </div>
 
     <form method="post" id="checkout">
-        <input type="hidden" name="_token" value="{{ csrf_token('checkout') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrfId|default('checkout')) }}">
 
         <table class="table">
             <thead>
@@ -42,6 +42,15 @@
         <p class="muted" style="margin-top: 10px;">
             Le tarif réduit demande un justificatif à l'entrée. Le tarif groupe s'applique à partir du nombre de billets indiqué dans la commande.
         </p>
+
+        {% if boxOffice|default(false) %}
+            <label class="field">Adresse e-mail du client (facultatif, vente anonyme si vide)
+                <input type="email" name="customer_email" autocomplete="off">
+            </label>
+            <label class="field">Motif / remarque (obligatoire pour une invitation)
+                <input type="text" name="note" maxlength="250">
+            </label>
+        {% endif %}
 
         <p class="total">Total : <span id="total">0,00</span> MAD</p>
         <p class="muted">Paiement simulé : aucune carte bancaire n'est demandée.</p>

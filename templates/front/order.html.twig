@@ -10,7 +10,7 @@
         · Total : {{ (order.totalCents / 100)|number_format(2, ',', ' ') }} MAD
     </p>
 
-    {% if order.status.value == 'paid' and app.user and order.customer and order.customer.id == app.user.id %}
+    {% if order.status.value == 'paid' and app.user and order.customer and order.customer.id == app.user.id and not is_granted('ROLE_BOX_OFFICE') %}
         {% if canCancel %}
             <form method="post" action="{{ path('app_order_cancel', {id: order.id}) }}"
                   onsubmit="return confirm('Annuler cette commande ? Vous serez remboursé et les places seront libérées.');">
@@ -21,6 +21,17 @@
         {% else %}
             <p class="muted">L'annulation en ligne n'est plus possible pour cette commande. Contactez le guichet.</p>
         {% endif %}
+    {% endif %}
+
+    {% if order.status.value == 'paid' and is_granted('ROLE_BOX_OFFICE') %}
+        <form method="post" action="{{ path('app_box_office_cancel', {id: order.id}) }}"
+              onsubmit="return confirm('Annuler cette commande et rembourser le client ?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('staff-cancel-order-' ~ order.id) }}">
+            <label class="field">Motif de l'annulation (obligatoire)
+                <input type="text" name="reason" required maxlength="250">
+            </label>
+            <button type="submit" class="btn btn-light">Annuler la commande (guichet)</button>
+        </form>
     {% endif %}
 
     {% set validCount = order.tickets|filter(t => t.status.value == 'valid')|length %}

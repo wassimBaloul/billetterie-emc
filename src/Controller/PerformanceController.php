@@ -21,7 +21,7 @@ class PerformanceController extends AbstractController
     public const MAX_SEATS = 20;
 
     #[Route('/performance/{id}', name: 'app_performance', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Performance $performance, SeatMapService $map, SeatHoldService $holds, HoldTokenProvider $tokens): Response
+    public function show(Performance $performance, Request $request, SeatMapService $map, SeatHoldService $holds, HoldTokenProvider $tokens): Response
     {
         try {
             $holds->assertOnSale($performance);
@@ -68,8 +68,13 @@ class PerformanceController extends AbstractController
             }
         }
 
+        // Mode guichet : le personnel poursuit vers l'écran de vente au guichet, pas vers le paiement en ligne.
+        $boxOffice = $request->query->getBoolean('guichet') && $this->isGranted('ROLE_BOX_OFFICE');
+
         return $this->render('front/performance.html.twig', [
             'performance' => $performance,
+            'checkoutUrl' => $this->generateUrl($boxOffice ? 'app_box_office_checkout' : 'app_checkout', ['id' => $performance->getId()]),
+            'boxOffice' => $boxOffice,
             'seated' => $seated,
             'standing' => $standing,
             'viewBox' => $viewBox,

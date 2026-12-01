@@ -4,7 +4,6 @@ namespace App\Controller;
 
 use App\Dto\CartLine;
 use App\Entity\Performance;
-use App\Entity\PriceRule;
 use App\Entity\User;
 use App\Enum\OrderChannel;
 use App\Enum\OrderStatus;
@@ -12,7 +11,7 @@ use App\Exception\BusinessRuleException;
 use App\Service\CheckoutService;
 use App\Service\HoldTokenProvider;
 use App\Service\SeatMapService;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\TariffOptionsProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,7 +29,7 @@ class CheckoutController extends AbstractController
         SeatMapService $map,
         HoldTokenProvider $tokens,
         CheckoutService $checkout,
-        EntityManagerInterface $em,
+        TariffOptionsProvider $tariffOptions,
     ): Response {
         $token = $tokens->get();
         $held = $map->heldBy($performance, $token);
@@ -40,7 +39,7 @@ class CheckoutController extends AbstractController
             return $this->redirectToRoute('app_performance', ['id' => $performance->getId()]);
         }
 
-        $options = $this->tariffOptions($performance, $em);
+        $options = $tariffOptions->forPerformance($performance, false);
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('checkout', (string) $request->request->get('_token'))) {
@@ -97,33 +96,5 @@ class CheckoutController extends AbstractController
             'options' => $options,
             'expiresAt' => $expiresAt?->format(\DATE_ATOM),
         ]);
-    }
-
-    /**
-     * Tarifs proposés en ligne, par zone. Les tarifs réservés au personnel (invitation) ne sont
-     * jamais proposés ici ; le serveur les refuserait de toute façon (TariffPolicy).
-     *
-     * @return array<int, array<int, array{tariff: \App\Entity\Tariff, cents: int}>> zone => tarif => option
-     */
-    private function tariffOptions(Performance $performance, EntityManagerInterface $em): array
-    {
-        /** @var list<PriceRule> $rules */
-        $rules = $em->createQuery(
-            'SELECT pr, t, z FROM '.PriceRule::class.' pr JOIN pr.tariff t JOIN pr.zone z
-             WHERE pr.performance = :performance ORDER BY t.id'
-        )->setParameter('performance', $performance)->getResult();
-
-        $options = [];
-        foreach ($rules as $rule) {
-            if ($rule->getTariff()->isStaffOnly()) {
-                continue;
-            }
-            $options[$rule->getZone()->getId()][$rule->getTariff()->getId()] = [
-                'tariff' => $rule->getTariff(),
-                'cents' => $rule->getAmountCents(),
-            ];
-        }
-
-        return $options;
     }
 }

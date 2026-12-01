@@ -31,6 +31,7 @@ security:
 
     access_control:
         - { path: ^/admin, roles: ROLE_ADMIN }
+        - { path: ^/guichet, roles: ROLE_BOX_OFFICE }
 
 when@test:
     security:

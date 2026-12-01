@@ -1,0 +1,47 @@
+{% extends 'layout.html.twig' %}
+
+{% block title %}Guichet{% endblock %}
+
+{% block body %}
+    <h1>Guichet</h1>
+
+    <h2>Représentations en vente</h2>
+    {% if performances is empty %}
+        <p class="muted">Aucune représentation en vente.</p>
+    {% else %}
+        <table class="table">
+            <thead><tr><th>Spectacle</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+                {% for p in performances %}
+                    <tr>
+                        <td>{{ p.event.title }}</td>
+                        <td>{{ p.startsAt|date('d/m/Y H:i') }}</td>
+                        <td><a class="btn" href="{{ path('app_performance', {id: p.id, guichet: 1}) }}">Vendre</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <h2 style="margin-top: 28px;">Dernières commandes</h2>
+    {% if orders is empty %}
+        <p class="muted">Aucune commande.</p>
+    {% else %}
+        <table class="table">
+            <thead><tr><th>N°</th><th>Date</th><th>Canal</th><th>Client</th><th>Statut</th><th>Total</th><th></th></tr></thead>
+            <tbody>
+                {% for o in orders %}
+                    <tr>
+                        <td>{{ o.id }}</td>
+                        <td>{{ o.createdAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ {online: 'En ligne', box_office: 'Guichet'}[o.channel.value] ?? o.channel.value }}</td>
+                        <td>{{ o.customer ? o.customer.email : 'anonyme' }}</td>
+                        <td>{{ {pending: 'en attente', paid: 'payée', cancelled: 'annulée', refunded: 'remboursée', expired: 'expirée'}[o.status.value] ?? o.status.value }}</td>
+                        <td>{{ (o.totalCents / 100)|number_format(2, ',', ' ') }} MAD</td>
+                        <td><a href="{{ path('app_order_show', {id: o.id}) }}">Ouvrir</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -80,6 +80,7 @@
         <a class="brand" href="{{ path('app_home') }}">🎟 Billetterie</a>
         <nav>
             <a href="{{ path('app_home') }}">Programmation</a>
+            {% if is_granted('ROLE_BOX_OFFICE') %}<a href="{{ path('app_box_office') }}">Guichet</a>{% endif %}
             {% if is_granted('ROLE_ADMIN') %}<a href="{{ path('admin') }}">Administration</a>{% endif %}
             {% if app.user %}
                 <a href="{{ path('app_account_orders') }}">Mes commandes</a>
