@@ -4,6 +4,9 @@ parameters:
     app.hold_duration_minutes: 10
     # Délai minimal avant la représentation pour qu'un client annule lui-même sa commande.
     app.client_cancel_hours: 48
+    # Google Sheets : facultatif. Vide = synchronisation désactivée. Voir INSTALL.md.
+    env(GOOGLE_SHEETS_ID): ''
+    env(GOOGLE_SERVICE_ACCOUNT_FILE): '%kernel.project_dir%/secrets/google-service-account.json'
 
 services:
     _defaults:
@@ -23,3 +26,10 @@ services:
 
     # Le paiement est simulé ; une vraie passerelle remplacerait cet alias.
     App\Service\PaymentGatewayInterface: '@App\Service\SimulatedPaymentGateway'
+
+    # Synchronisation des ventes vers Google Sheets.
+    App\Service\Sheets\GoogleSheetsClient:
+        arguments:
+            $spreadsheetId: '%env(string:GOOGLE_SHEETS_ID)%'
+            $keyFile: '%env(string:GOOGLE_SERVICE_ACCOUNT_FILE)%'
+    App\Service\Sheets\SheetsClientInterface: '@App\Service\Sheets\GoogleSheetsClient'
