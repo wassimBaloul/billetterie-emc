@@ -12,7 +12,7 @@ PFE Challenge EMC, **Sujet 1**. Billetterie en ligne et au guichet pour une sall
 | 2 | Règles métier, concurrence, annulation et remboursement, tests | Fait |
 | 3 | Comptes, parcours d'achat, billet PDF avec QR code, guichet, tableau de bord | Fait |
 | 4 | Synchronisation Google Sheets | Code et tests faits ; à brancher sur le vrai classeur |
-| 5 | Docker et `INSTALL.md` | Docker en place, `INSTALL.md` à faire |
+| 5 | Docker et `INSTALL.md` | Fait |
 
 ## Lancer le projet
 
@@ -23,6 +23,8 @@ docker compose up --build
 ```
 
 L'application est servie sur http://localhost:8080. Au démarrage, le conteneur PHP installe les dépendances, applique les migrations et charge les données de démonstration une seule fois.
+
+Instructions complètes (comptes de démonstration, tests, Google Sheets) : [INSTALL.md](INSTALL.md).
 
 La configuration par défaut est dans `docker-compose.yml` ; `.env.example` liste les variables modifiables.
 
