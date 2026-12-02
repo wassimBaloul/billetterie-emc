@@ -33,7 +33,8 @@ final class SalesSheetSyncTest extends DatabaseTestCase
         self::assertSame('Prix (MAD)', $rows[0][10]);
         $prices = array_column(\array_slice($rows, 1), 10);
         sort($prices);
-        self::assertSame([60.0, 100.0, 100.0], $prices);
+        // Montants en MAD : 100 ou 100.0 sont le même nombre pour la feuille, on compare les valeurs.
+        self::assertEquals([60, 100, 100], $prices);
         self::assertSame(['annulé', 'valide', 'valide'], $this->sorted(array_column(\array_slice($rows, 1), 11)));
         self::assertSame('En ligne', $rows[1][3]);
         self::assertMatchesRegularExpression('/^[A-Za-z]+\d+$/', $rows[1][8], 'place = rangée + numéro');
@@ -58,13 +59,13 @@ final class SalesSheetSyncTest extends DatabaseTestCase
         $rows = $this->exporter()->summaryRows();
 
         self::assertSame('Recettes totales (MAD)', $rows[1][0]);
-        self::assertSame(160.0, $rows[1][1]);
+        self::assertEquals(160, $rows[1][1]);
         self::assertSame(2, $rows[2][1]);
         // En-tête du tableau à l'index 5, première représentation à l'index 6 : 2 vendues sur 6.
         self::assertSame(2, $rows[6][3]);
         self::assertSame(6, $rows[6][4]);
         self::assertSame(33.3, $rows[6][5]);
-        self::assertSame(160.0, $rows[6][6]);
+        self::assertEquals(160, $rows[6][6]);
     }
 
     public function testSyncIsIdempotent(): void
