@@ -38,7 +38,7 @@ final class SalesSheetExporter
 
         $tickets = $this->db->fetchAllAssociative(
             'SELECT t.id AS ticket_id, o.id AS order_id, o.created_at, o.channel, o.status AS order_status,
-                    e.title, p.starts_at, z.name AS zone, s.label AS seat, ta.label AS tariff,
+                    e.title, p.starts_at, z.name AS zone, z.standing, s.row_label, s.number, ta.label AS tariff,
                     t.price_cents, t.status AS ticket_status
              FROM ticket t
              INNER JOIN orders o ON o.id = t.order_id
@@ -60,7 +60,7 @@ final class SalesSheetExporter
                 (string) $t['title'],
                 self::date((string) $t['starts_at']),
                 (string) $t['zone'],
-                (string) $t['seat'],
+                $t['standing'] ? 'Place debout' : $t['row_label'].$t['number'],
                 (string) $t['tariff'],
                 (int) $t['price_cents'] / 100,
                 self::TICKET_STATUS[$t['ticket_status']] ?? (string) $t['ticket_status'],

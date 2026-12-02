@@ -36,6 +36,7 @@ final class SalesSheetSyncTest extends DatabaseTestCase
         self::assertSame([60.0, 100.0, 100.0], $prices);
         self::assertSame(['annulé', 'valide', 'valide'], $this->sorted(array_column(\array_slice($rows, 1), 11)));
         self::assertSame('En ligne', $rows[1][3]);
+        self::assertMatchesRegularExpression('/^[A-Za-z]+\d+$/', $rows[1][8], 'place = rangée + numéro');
     }
 
     public function testNoPersonalDataIsExported(): void
