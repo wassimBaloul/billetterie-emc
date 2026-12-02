@@ -5,7 +5,7 @@ Tout tourne dans Docker : il n'y a rien d'autre à installer (ni PHP, ni MySQL, 
 ## Prérequis
 
 - Docker et Docker Compose v2 (`docker compose version`)
-- Le port **8080** libre (application) ; le port 3307 sert à MySQL, en local uniquement
+- Les ports **8080** (application) et **3307** (MySQL, accessible en local uniquement) libres ; sinon voir « Dépannage »
 
 ## Démarrage
 
@@ -80,5 +80,5 @@ docker compose down -v                                              # arrête et
 ## Dépannage
 
 - **Page blanche ou 502 juste après le démarrage** : l'installation des dépendances n'est pas terminée ; attendre `fpm is running` dans `docker compose logs php`.
-- **Port 8080 déjà utilisé** : modifier `"8080:80"` dans `docker-compose.yml`.
+- **Erreur « port is already allocated »** (8080 ou 3307 déjà pris, souvent par une autre copie du projet) : arrêter l'autre copie (`docker compose down`), ou choisir d'autres ports : `APP_PORT=8081 DB_HOST_PORT=3308 docker compose up --build -d` (l'application est alors sur http://localhost:8081).
 - **Repartir de zéro** : `docker compose down -v`, supprimer le dossier `vendor/` et `var/`, puis relancer `docker compose up --build -d`.
