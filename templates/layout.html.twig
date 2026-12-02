@@ -71,6 +71,21 @@
         .total { font-size: 20px; font-weight: 700; }
         label.field { display: block; margin-bottom: 12px; }
         label.field span { display: block; font-size: 14px; margin-bottom: 4px; }
+        /* --- Finitions : CSS seul, aucune logique modifiée --- */
+        .btn, .grid .card, nav a { transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease, opacity .15s ease; }
+        .btn:hover:not([disabled]) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, .18); }
+        .btn:active:not([disabled]) { transform: none; box-shadow: none; }
+        .grid .card { animation: rise .35s ease-out backwards; }
+        .grid .card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .10); }
+        .flash { animation: fade-in .25s ease-out; }
+        .seat { transform-box: fill-box; transform-origin: center; transition: stroke-width .12s ease; }
+        .seat:not(.held):not(.sold):hover { stroke-width: 3; }
+        .seat.sel { animation: seat-pop .18s ease-out; }
+        a:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+        @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        @keyframes fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+        @keyframes seat-pop { 0% { transform: scale(.7); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     </style>
     {% block head %}{% endblock %}
 </head>
