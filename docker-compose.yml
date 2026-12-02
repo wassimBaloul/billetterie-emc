@@ -10,7 +10,39 @@ services:
       APP_SECRET: ${APP_SECRET:-dev-secret-change-me}
       DATABASE_URL: mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-app}@db:3306/${MYSQL_DATABASE:-billetterie}?serverVersion=8.0&charset=utf8mb4
       LOAD_FIXTURES: ${LOAD_FIXTURES:-1}
+      GOOGLE_SHEETS_ID: ${GOOGLE_SHEETS_ID:-}
     depends_on:
+      db:
+        condition: service_healthy
+
+  # Tâches périodiques : libération des retenues expirées et synchronisation Google Sheets, chaque minute.
+  worker:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    volumes:
+      - .:/var/www/html:z
+    working_dir: /var/www/html
+    environment:
+      APP_ENV: ${APP_ENV:-dev}
+      APP_SECRET: ${APP_SECRET:-dev-secret-change-me}
+      DATABASE_URL: mysql://${MYSQL_USER:-app}:${MYSQL_PASSWORD:-app}@db:3306/${MYSQL_DATABASE:-billetterie}?serverVersion=8.0&charset=utf8mb4
+      GOOGLE_SHEETS_ID: ${GOOGLE_SHEETS_ID:-}
+    entrypoint: []
+    command:
+      - sh
+      - -c
+      - |
+        while true; do
+          if [ -f vendor/autoload.php ]; then
+            php bin/console app:holds:release-expired || true
+            php bin/console app:sheets:sync || true
+          fi
+          sleep 60
+        done
+    depends_on:
+      php:
+        condition: service_started
       db:
         condition: service_healthy
 

@@ -100,3 +100,16 @@ Le cahier des charges et une partie du code sont produits avec un assistant IA. 
 - **Vente anonyme** : sans adresse e-mail, la commande n'a pas de client (`customer` nul) ; le guichetier est enregistré dans `soldBy` et le canal est `box_office`. Avec une adresse, la commande est rattachée au compte existant (aucun compte n'est créé à sa place).
 - **Annulation au guichet** : `RefundService::cancelByStaff()`, motif obligatoire, possible jusqu'au début de la représentation, remboursement intégral et places libérées ; l'écran de commande propose ce formulaire au personnel et le bouton client aux seuls clients.
 
+
+## 2026-12-02 — Niveau 4 : synchronisation Google Sheets
+
+- **Instantané complet plutôt que ajout de lignes** : à chaque passage, les onglets « Ventes » (une ligne par billet) et « Synthèse » (totaux, remplissage et recettes par représentation) sont réécrits en entier. Relancer la synchronisation ne peut ni dupliquer une vente ni en oublier une, et une annulation ou un remboursement se répercutent seuls. Pour quelques milliers de billets, le coût est négligeable ; au-delà, on passerait à une synchronisation incrémentale.
+- **Sans intervention manuelle** : le service Docker `worker` lance chaque minute `app:holds:release-expired` puis `app:sheets:sync`. Le délai maximal avant qu'une vente apparaisse dans la feuille est donc d'environ une minute. Choix d'une boucle simple plutôt que de Messenger/Scheduler : une dépendance et un processus de moins, et la commande reste lançable à la main.
+- **Écriture avant effacement** : l'onglet est d'abord écrit, puis le surplus (anciennes lignes devenues inutiles) est effacé. La direction ne voit jamais une feuille vide pendant la mise à jour.
+- **Valeurs écrites en `RAW`** : Google n'interprète rien. Un titre de spectacle commençant par `=` ne peut donc pas devenir une formule (injection de formule).
+- **Aucune donnée personnelle exportée** : ni nom ni e-mail de client. La direction a besoin de chiffres ; la feuille est partagée plus largement que la base.
+- **Mêmes définitions que le tableau de bord** : l'onglet « Synthèse » appelle `DashboardStatsService`, il ne recalcule rien de son côté. Les billets annulés restent visibles dans « Ventes » avec leur statut, mais ne comptent pas dans les recettes.
+- **Pas de bibliothèque Google** : `symfony/http-client` suffit (jeton JWT signé RS256 par le compte de service, puis trois appels à l'API v4). Moins de code tiers, et testable sans réseau grâce à `MockHttpClient`.
+- **Secrets** : la clé JSON du compte de service vit dans `secrets/google-service-account.json`, ignoré par Git ; seul l'identifiant du classeur (`GOOGLE_SHEETS_ID`) est une variable d'environnement. L'identifiant ne donne aucun accès sans la clé.
+- **Facultatif** : sans identifiant ou sans clé, la commande l'indique et sort sans erreur ; l'application fonctionne sans Google. Une erreur Google (droits, réseau) est affichée sans le contenu de la clé et n'arrête pas le `worker`.
+

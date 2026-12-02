@@ -18,3 +18,6 @@
 ###< phpunit/phpunit ###
 
 .env
+
+# Clé du compte de service Google : JAMAIS dans le dépôt
+/secrets/
